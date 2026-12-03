@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% comment %}
+文件用途：拼车发布页
+所属模块：学生拼车
+架构层次：表示层
+主要职责：展示行程、座位和费用相关的发布表单，呈现输入错误并提交新行程。
+{% endcomment %}
+{% block title %}发布拼车行程{% endblock %}
+{% block content %}
+  <header class="page-heading"><a class="breadcrumb-link" href="{% url 'carpool:trip_list' %}">返回拼车查询</a><h1>发布拼车行程</h1><p>地点填写得越具体，同行同学越容易找到你的行程。</p></header>
+  <form method="post" class="panel">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <fieldset>
+      <legend>路线与时间</legend>
+      <div class="form-grid">
+        {% include "components/form_field.html" with field=form.origin only %}
+        {% include "components/form_field.html" with field=form.destination only %}
+        {% include "components/form_field.html" with field=form.waypoint only %}
+        {% include "components/form_field.html" with field=form.departure_at only %}
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>座位与费用</legend>
+      <div class="form-grid">
+        {% include "components/form_field.html" with field=form.capacity only %}
+        {% include "components/form_field.html" with field=form.cost_mode only %}
+        {% include "components/form_field.html" with field=form.cost_per_person_cents only %}
+        {% include "components/form_field.html" with field=form.cost_note only %}
+      </div>
+    </fieldset>
+    {% include "components/form_field.html" with field=form.description only %}
+    <div class="actions section-gap"><button type="submit">发布行程</button><a class="button secondary" href="{% url 'carpool:trip_list' %}">返回查询</a></div>
+  </form>
+{% endblock %}

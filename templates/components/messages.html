@@ -1,0 +1,10 @@
+{% comment %}
+文件用途：操作反馈消息
+所属模块：公共页面组件
+架构层次：表示层
+主要职责：展示 Django 消息，并使用错误告警或状态区域向用户反馈提交结果。
+{% endcomment %}{% if messages %}
+  <ul class="messages" aria-label="操作结果">
+    {% for message in messages %}<li class="notice {{ message.tags }}" role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">{{ message }}</li>{% endfor %}
+  </ul>
+{% endif %}

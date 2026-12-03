@@ -1,0 +1,10 @@
+{% comment %}
+文件用途：单个表单字段
+所属模块：公共页面组件
+架构层次：表示层
+主要职责：统一显示字段标签、控件、帮助文本及字段校验错误。
+{% endcomment %}<div class="form-field{% if wide %} wide{% endif %}">
+  {{ field.label_tag }}{{ field }}
+  {% if field.help_text %}<small class="field-hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
+  {{ field.errors }}
+</div>

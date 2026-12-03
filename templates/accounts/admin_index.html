@@ -1,0 +1,23 @@
+{% extends "admin/index.html" %}
+{% comment %}
+文件用途：系统管理后台首页
+所属模块：用户管理
+架构层次：表示层
+主要职责：在 Django 后台首页展示学生导入及拼车处置入口，并保留原有管理列表。
+{% endcomment %}
+
+{% block content %}
+  <section class="module campus-admin-entry">
+    <h2>人员管理</h2>
+    <p>批量创建学生账号，导入后逐人设置初始密码。</p>
+    <p>
+      <a class="campus-admin-button" href="{% url 'admin:personnel_import' 'students' %}">学生批量导入</a>
+    </p>
+  </section>
+  <section class="module campus-admin-entry">
+    <h2>校园出行管理</h2>
+    <p>按日期和状态查看学生拼车，处置异常行程并保留原因。</p>
+    <p><a class="campus-admin-button" href="{% url 'carpool:ops_trips' %}">拼车行程与处置记录</a></p>
+  </section>
+  {{ block.super }}
+{% endblock %}

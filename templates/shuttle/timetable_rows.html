@@ -1,0 +1,6 @@
+<h3>{{ heading }}</h3>
+{% if plans %}
+<div class="table-scroll"><table class="wide-table"><thead><tr><th scope="col">发车时间</th><th scope="col">运行日</th><th scope="col">班次用途</th><th scope="col">有效日期</th></tr></thead><tbody>
+{% for plan in plans %}<tr data-plan="{{ plan.pk }}"><td>{{ plan.departure_time|time:"H:i" }}</td><td>{{ plan.running_days }}</td><td>{{ plan.get_audience_display|default:"—" }}</td><td>{{ plan.effective_from|date:"Y-m-d" }} 起{% if plan.effective_until %}，至 {{ plan.effective_until|date:"Y-m-d" }}{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<p class="muted">暂无班次。</p>{% endif %}

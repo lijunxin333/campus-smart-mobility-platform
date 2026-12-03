@@ -1,0 +1,19 @@
+{% extends "ops/base.html" %}
+{% comment %}
+文件用途：新增临时班次页
+所属模块：班车运营
+架构层次：表示层
+主要职责：展示临时班次表单，并提交班次草稿供后续分配和发布。
+{% endcomment %}
+{% load shuttle_money %}
+{% block title %}新增临时班次{% endblock %}
+{% block content %}
+  <header class="page-heading"><a class="breadcrumb-link" href="{% url 'shuttle:ops_trips' %}">返回班车排班</a><h1>新增临时班次</h1><p>为五棵松或篱笆房创建一趟日期班次。上车位置可沿用线路，车牌可选。</p></header>
+  <form method="post" class="panel form-grid">
+    {% csrf_token %}{% include "components/form_fields.html" with form=form only %}
+    {% if quote is not None %}
+      <p class="notice">当前线路默认价 {{ quote|yuan }} · 上车位置 {{ boarding|default:"待填写" }}</p>
+    {% endif %}
+    <div class="actions"><button type="submit" name="action" value="{% if quote is not None %}confirm{% else %}preview{% endif %}">{% if quote is not None %}保存草稿{% else %}预览票价和上车位置{% endif %}</button>{% if quote is not None %}<button type="submit" name="action" value="publish">保存并发布</button>{% endif %}<a class="button secondary" href="{% url 'shuttle:ops_trips' %}">返回排班</a></div>
+  </form>
+{% endblock %}

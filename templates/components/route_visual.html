@@ -1,0 +1,10 @@
+{% comment %}
+文件用途：海淀与丰台通勤示意
+所属模块：公共页面组件
+架构层次：表示层
+主要职责：用站点名称和班车图标展示首页的跨校区通勤主题。
+{% endcomment %}<div class="route-visual" aria-label="跨校区通勤：海淀校区与丰台校区">
+  <span>跨校区通勤</span>
+  <div class="route-track" aria-hidden="true"><span class="track"></span>{% include "components/icon.html" with icon="bus" only %}<span class="track"></span></div>
+  <div class="route-stops"><strong>海淀校区</strong><strong>丰台校区</strong></div>
+</div>

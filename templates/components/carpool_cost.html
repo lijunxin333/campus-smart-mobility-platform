@@ -1,0 +1,1 @@
+{% load shuttle_money %}{% if trip.cost_mode == "per_person" %}{{ trip.cost_per_person_cents|yuan }} / 人{% if trip.cost_note %} · {{ trip.cost_note }}{% endif %}{% else %}{{ trip.cost_note }}{% endif %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load shuttle_money %}
+{% block title %}校园通勤时刻表{% endblock %}
+{% block content %}
+<header class="page-heading"><h1>校园通勤时刻表</h1><p>通勤和实习实践专线按固定时刻直接乘车。</p></header>
+<form method="get" class="filter-panel">
+  <label>线路类别 <select name="kind"><option value="">全部</option><option value="commuter"{% if kind == "commuter" %} selected{% endif %}>校区通勤</option><option value="practice"{% if kind == "practice" %} selected{% endif %}>实习实践</option></select></label>
+  <label>适用日期 <input type="date" name="date" value="{{ day|date:'Y-m-d' }}"></label><button type="submit">查看</button>
+</form>
+{% for group in groups %}
+<section class="panel section-gap">
+  <h2>{{ group.route.name }} · {{ group.route.direction_label }}</h2>
+  <p>票价 {{ group.route.timetable_fare|yuan }}{% if group.boarding %} · 上车点 {{ group.boarding.stop.name }}{% if group.boarding.stop.address_hint %}（{{ group.boarding.stop.address_hint }}）{% endif %}{% endif %}</p>
+  <p>站点顺序：{% for item in group.stops %}{{ item.stop.name }}{% if not forloop.last %} → {% endif %}{% empty %}待公布{% endfor %}</p>
+  {% include "shuttle/timetable_rows.html" with heading="工作日" plans=group.workday only %}
+  {% include "shuttle/timetable_rows.html" with heading="休息日" plans=group.weekend only %}
+  {% if group.route.timetable_image %}<details class="section-gap"><summary>官方时刻表图片</summary>
+    <p><a href="{% url 'shuttle:timetable_image' group.route.pk %}">查看原图</a></p>
+    <img class="img-fluid" loading="lazy" src="{% url 'shuttle:timetable_image' group.route.pk %}" alt="{{ group.route.name }}官方时刻表">
+  </details>{% endif %}
+</section>
+{% empty %}<p class="panel">暂无适用时刻。</p>{% endfor %}
+{% endblock %}

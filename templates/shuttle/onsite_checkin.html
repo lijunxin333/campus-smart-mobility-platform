@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% comment %}
+文件用途：学生扫描或输入现场码后的确认页
+所属模块：班车预约
+架构层次：表示层
+{% endcomment %}
+{% block title %}现场乘车签到{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <a class="breadcrumb-link" href="{% url 'shuttle:booking_detail' reservation.pk %}">返回我的预约</a>
+    <h1>现场乘车签到</h1>
+    <p>{{ trip.route_name_snapshot }} · {{ trip.direction_snapshot }} · {{ trip.departure_at|date:"Y-m-d H:i" }}</p>
+  </header>
+  <section class="panel">
+    {% if reservation.checkin %}
+      <p class="notice success">已签到 · {{ reservation.checkin.verified_at|date:"Y-m-d H:i" }}</p>
+    {% endif %}
+    {% if checkin_open and not reservation.checkin %}
+      <form method="post" action="{% url 'shuttle:onsite_checkin' trip.pk %}">
+        {% csrf_token %}
+        {% include "components/form_fields.html" with form=form only %}
+        <button type="submit">确认乘车签到</button>
+      </form>
+    {% else %}
+      {{ form.errors }}
+      {% if not reservation.checkin %}<p>签到在班次发车前 30 分钟内开放。</p>{% endif %}
+    {% endif %}
+  </section>
+{% endblock %}

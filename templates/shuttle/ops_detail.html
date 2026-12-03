@@ -1,0 +1,67 @@
+{% extends "ops/base.html" %}
+{% comment %}
+文件用途：运营班次详情
+所属模块：班车运营
+架构层次：表示层
+主要职责：展示班次和预约统计，提供分配车辆、刷新草稿、发布、结束、取消及签到名单入口。
+{% endcomment %}
+{% block title %}班次详情{% endblock %}
+{% block content %}
+  <header class="page-heading"><a class="breadcrumb-link" href="{% url 'shuttle:ops_trips' %}">返回班车排班</a><h1>{{ trip.route_name_snapshot }}</h1>{% if trip.supports_reservations %}<p>确认 {{ trip.confirmed_count }} 人 · 候补 {{ trip.waitlist_count }} 人</p>{% endif %}{% if trip.is_course_demo %}<p>课程演示班次</p>{% endif %}</header>
+  <div class="detail-layout">
+    <section class="panel">{% include "shuttle/trip_summary.html" %}</section>
+    <aside class="panel stack">
+      <h2>班次操作</h2>
+      {% if not trip.supports_reservations %}<p>旧展示班次归档。日常时刻请前往<a href="{% url 'shuttle:ops_timetable' %}">时刻表管理</a>。</p>
+      {% elif trip.status == "draft" or trip.status == "published" %}
+        {% if trip.status == "draft" %}
+          <section aria-label="发布资料检查">
+            <h3>发布资料检查</h3>
+            {% if publication_issues %}
+              <ul>{% for issue in publication_issues %}<li>{{ issue }}</li>{% endfor %}</ul>
+              <p><a href="{% url 'shuttle_catalog:shuttle_shuttleroute_change' trip.route_id %}">维护线路和站点</a> · <a href="{% url 'shuttle_catalog:shuttle_farerule_changelist' %}">维护线路票价</a></p>
+            {% else %}<p>资料齐全，可以发布。</p>{% endif %}
+          </section>
+        {% endif %}
+        {% if can_assign %}<form class="form-grid" method="post" action="{% url 'shuttle:trip_action' trip.pk 'configure' %}">
+          {% csrf_token %}{% include "components/form_fields.html" with form=assignment only %}
+          <div class="actions">
+            <button type="submit" class="secondary">保存班次资料</button>
+            {% if trip.status == "draft" %}<button type="submit" formaction="{% url 'shuttle:trip_action' trip.pk 'configure-publish' %}">保存并发布</button>{% endif %}
+          </div>
+        </form>{% endif %}
+        <div class="actions">
+          {% if trip.status == "draft" %}
+            {% if not publication_issues %}<form method="post" action="{% url 'shuttle:trip_action' trip.pk 'publish' %}">{% csrf_token %}<button type="submit">发布班次</button></form>{% endif %}
+            {% if can_refresh %}
+              <form method="post" action="{% url 'shuttle:trip_action' trip.pk 'refresh' %}">{% csrf_token %}<button type="submit" class="secondary">按当前规则刷新草稿</button></form>
+            {% endif %}
+          {% elif can_complete %}
+            <form method="post" action="{% url 'shuttle:trip_action' trip.pk 'complete' %}">{% csrf_token %}<button type="submit">结束班次</button></form>
+          {% endif %}
+          {% if can_cancel %}<form method="post" action="{% url 'shuttle:trip_action' trip.pk 'cancel' %}" data-confirm="确定取消该班次？有效预约将按现有规则处理。">
+            {% csrf_token %}<button type="submit" class="danger">取消班次</button>
+          </form>{% endif %}
+        </div>
+      {% else %}<p class="muted">该班次已关闭，可查看预约及签到历史。</p>{% endif %}
+    </aside>
+  </div>
+  {% if trip.supports_reservations %}<div class="record-grid section-gap">
+    <section class="panel">
+      <div class="section-heading"><h2>现场签到</h2></div>
+      <p>已签到 {{ trip.checked_in_count }} 人{% if trip.status == "completed" %} · 未签到 {{ trip.missed_count }} 人{% endif %}</p>
+      {% if trip.status == "published" or trip.status == "completed" %}
+        <a class="button secondary" href="{% url 'shuttle:checkin_trip' trip.pk %}">查看乘客签到明细</a>
+      {% endif %}
+    </section>
+    <section class="panel">
+      <div class="section-heading"><h2>预约名单</h2><a href="{% url 'shuttle:ops_bookings' trip.pk %}">筛选预约名单</a></div>
+      <ul class="record-list">
+        {% for booking in bookings %}
+          <li class="record-line"><span>{{ booking.student.get_full_name|default:booking.student.username }}</span>
+            <span class="status-pill" data-state="{{ booking.status }}">{{ booking.get_status_display }}</span></li>
+        {% empty %}<li class="empty">暂无预约。</li>{% endfor %}
+      </ul>
+    </section>
+  </div>{% endif %}
+{% endblock %}

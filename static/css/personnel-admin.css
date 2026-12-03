@@ -1,0 +1,30 @@
+/*
+ * 文件用途：学生和司机导入页面样式
+ * 所属模块：人员导入
+ * 架构层次：表示层
+ * 主要职责：定义入口导航、预览面板、导入统计、可滚动名单和处理状态标签。
+ */
+
+.personnel-workspace { display: grid; gap: 1rem; max-width: 70rem; min-width: 0; }
+.personnel-nav, .personnel-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem 1rem; }
+.personnel-nav a { padding: .55rem .85rem; border-radius: var(--radius-sm); }
+.personnel-nav [aria-current] { background: var(--secondary); font-weight: 700; }
+.personnel-panel { padding: clamp(1rem, 2.5vw, 1.5rem); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); min-width: 0; }
+.personnel-panel h2 { margin-top: 0; color: var(--text-primary); }
+.personnel-panel input { max-width: 100%; box-sizing: border-box; }
+.personnel-panel button { font: inherit; }
+.personnel-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; max-width: 34rem; margin: 1rem 0; }
+.personnel-counts div { padding: .65rem; border-radius: var(--radius-sm); background: var(--background); }
+.personnel-counts dt { color: var(--text-secondary); font-size: .875rem; }
+.personnel-counts dd { margin: .25rem 0 0; color: var(--primary); font-size: 1.5rem; font-weight: 700; }
+.personnel-alert { padding: .65rem; border-radius: var(--radius-sm); color: var(--danger); background: var(--danger-bg); }
+.personnel-scroll { max-height: 35rem; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.personnel-scroll table { width: 100%; }
+.personnel-scroll th, .personnel-scroll td { padding: .7rem; min-width: 3rem; overflow-wrap: anywhere; }
+.personnel-status { display: inline-block; white-space: nowrap; padding: .2rem .45rem; border-radius: var(--radius-sm); }
+.personnel-status-ready { color: var(--success); background: var(--success-bg); }
+.personnel-status-skipped { color: var(--warning); background: var(--warning-bg); }
+.personnel-status-error { color: var(--danger); background: var(--danger-bg); }
+.personnel-actions { margin-top: 1rem; }
+.personnel-panel button.personnel-secondary { background: var(--secondary); color: var(--primary); }
+.personnel-panel button.personnel-secondary:hover { text-decoration: underline; }

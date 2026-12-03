@@ -1,0 +1,127 @@
+{% extends "admin/base_site.html" %}
+{% comment %}
+文件用途：学生与司机名单导入页
+所属模块：人员导入
+架构层次：表示层
+主要职责：展示上传表单、模板与错误报告下载、预览明细、确认按钮、导入统计及待设密账号。
+{% endcomment %}
+{% load static %}
+
+{% block extrastyle %}{{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/personnel-admin.css' %}">
+{% endblock %}
+
+{% block breadcrumbs %}
+  <nav class="breadcrumbs" aria-label="面包屑">
+    <a href="{% url 'admin:index' %}">系统管理</a> › {{ title }}
+  </nav>
+{% endblock %}
+
+{% block content %}
+  <div class="personnel-workspace">
+    <nav class="personnel-nav" aria-label="导入类型">
+      <a href="{% url 'admin:personnel_import' 'students' %}"{% if kind == 'students' %} aria-current="page"{% endif %}>学生批量导入</a>
+    </nav>
+
+    <section class="personnel-panel" aria-labelledby="upload-heading">
+      <h2 id="upload-heading">上传人员名单</h2>
+      <p>支持 .xlsx 和 .csv，每批最多 {{ max_rows }} 行、2 MiB。请将编号和手机号保留为文本，文件中请勿填写密码。{% if kind == 'drivers' %}司机档案保存工号、姓名和联系电话。{% endif %}</p>
+      <p><a href="{{ template_url }}">下载{{ role.label }} Excel 模板</a></p>
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="button" type="submit" name="action" value="preview">上传并预览</button>
+      </form>
+    </section>
+
+    {% if state.preview %}
+      <section class="personnel-panel" aria-labelledby="preview-heading">
+        <h2 id="preview-heading">导入预览</h2>
+        <dl class="personnel-counts">
+          <div><dt>预计新增</dt><dd>{{ state.preview.counts.ready }}</dd></div>
+          <div><dt>预计跳过</dt><dd>{{ state.preview.counts.skipped }}</dd></div>
+          <div><dt>错误记录</dt><dd>{{ state.preview.counts.error }}</dd></div>
+        </dl>
+        {% if state.preview.counts.error %}
+          <p class="personnel-alert" role="status">修正错误后重新上传。包含错误行时，本批数据不会写入。</p>
+          <p><a href="{{ errors_url }}">下载错误记录 CSV</a></p>
+        {% elif not state.preview.counts.ready %}
+          <p>本批没有可新增的记录。</p>
+        {% else %}
+          <p>确认后创建待设密账号。重复行会跳过，原记录保留。</p>
+        {% endif %}
+        <div class="personnel-scroll" tabindex="0" role="region" aria-label="导入数据预览">
+          <table>
+            <thead><tr><th scope="col">行号</th>{% for header in headers %}<th scope="col">{{ header }}</th>{% endfor %}<th scope="col">处理结果</th><th scope="col">原因</th></tr></thead>
+            <tbody>
+              {% for row in state.preview.rows %}
+                <tr>
+                  <th scope="row">{{ row.line }}</th>
+                  {% if row.values %}
+                    {% for value in row.values %}<td>{{ value }}</td>{% endfor %}
+                  {% else %}
+                    <td>{{ row.identifier|default:"—" }}</td>
+                    {% for header in headers|slice:"1:" %}<td>—</td>{% endfor %}
+                  {% endif %}
+                  <td><span class="personnel-status personnel-status-{{ row.status }}">{% if row.status == 'ready' %}待新增{% elif row.status == 'skipped' %}跳过{% else %}错误{% endif %}</span></td>
+                  <td>{{ row.reason|default:"—" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <form method="post" class="personnel-actions">
+          {% csrf_token %}
+          {% if state.preview.counts.ready and not state.preview.counts.error %}
+            <input type="hidden" name="token" value="{{ state.token }}">
+            <button class="button" type="submit" name="action" value="confirm">确认导入</button>
+          {% endif %}
+          <button class="button personnel-secondary" type="submit" name="action" value="discard">清除预览</button>
+        </form>
+      </section>
+    {% elif state.result %}
+      <section class="personnel-panel" aria-labelledby="result-heading">
+        <h2 id="result-heading">导入完成</h2>
+        <dl class="personnel-counts">
+          <div><dt>实际新增</dt><dd>{{ state.result.created|length }}</dd></div>
+          <div><dt>实际跳过</dt><dd>{{ state.result.skipped }}</dd></div>
+          <div><dt>错误记录</dt><dd>0</dd></div>
+        </dl>
+        <details>
+          <summary>查看新增账号</summary>
+          <ul>{% for item in state.result.created %}<li>{{ item.identifier }} · {{ item.name }}</li>{% endfor %}</ul>
+        </details>
+      </section>
+    {% endif %}
+
+    <section class="personnel-panel" aria-labelledby="pending-heading">
+      <h2 id="pending-heading">待设置初始密码</h2>
+      <p>逐个设置初始密码后，用户可用人员编号登录。</p>
+      {% if pending_page %}
+        <div class="personnel-scroll" tabindex="0" role="region" aria-label="待设密人员">
+          <table>
+            <thead><tr><th scope="col">账号</th><th scope="col">姓名</th><th scope="col">操作</th></tr></thead>
+            <tbody>
+              {% for enrollment in pending_page %}
+              <tr>
+                <th scope="row">{{ enrollment.user.username }}</th>
+                <td>{{ enrollment.user.first_name }}</td>
+                <td><a href="{% url 'admin:personnel_password' kind enrollment.user_id %}">设置初始密码<span class="visually-hidden"> · {{ enrollment.user.username }}</span></a></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% if pending_page.has_other_pages %}
+          <nav class="personnel-actions" aria-label="待设密分页">
+            {% if pending_page.has_previous %}<a href="?page={{ pending_page.previous_page_number }}">上一页</a>{% endif %}
+            <span>第 {{ pending_page.number }} / {{ pending_page.paginator.num_pages }} 页</span>
+            {% if pending_page.has_next %}<a href="?page={{ pending_page.next_page_number }}">下一页</a>{% endif %}
+          </nav>
+        {% endif %}
+      {% else %}
+        <p>暂无待设密账号。</p>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

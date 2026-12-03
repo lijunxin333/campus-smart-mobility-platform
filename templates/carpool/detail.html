@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% comment %}
+文件用途：拼车行程详情
+所属模块：学生拼车
+架构层次：表示层
+主要职责：展示行程及费用，并按发起人、申请人和行程状态提供申请、审核、撤回与行程管理操作。
+{% endcomment %}
+{% block title %}拼车行程详情{% endblock %}
+{% block content %}
+  <header class="page-heading"><a class="breadcrumb-link" href="{% url 'carpool:trip_list' %}">返回拼车查询</a><h1>{{ trip }}</h1></header>
+  <div class="detail-layout">
+    <section class="panel">
+      <div class="section-heading"><h2>行程信息</h2><span class="status-pill" data-state="{{ trip.status }}">{{ trip.get_status_display }}</span></div>
+      <dl class="fact-list">
+        <div><dt>出发时间</dt><dd>{{ trip.departure_at|date:"Y-m-d H:i" }}</dd></div>
+        <div><dt>发起人</dt><dd>{{ trip.publisher.get_full_name|default:trip.publisher.username }}</dd></div>
+        <div><dt>剩余座位</dt><dd>{{ trip.available_seats }} / {{ trip.capacity }}</dd></div>
+        {% if trip.waypoint %}<div><dt>途经地点</dt><dd>{{ trip.waypoint }}</dd></div>{% endif %}
+        <div><dt>费用分摊</dt><dd>{% include "components/carpool_cost.html" with trip=trip only %}</dd></div>
+      </dl>
+      {% if trip.description %}<h3>行程说明</h3><p>{{ trip.description|linebreaksbr }}</p>{% endif %}
+    </section>
+    <aside class="panel panel-raised">
+      {% if owner %}
+        <h2>管理行程</h2>
+        {% if trip.status == "open" %}
+          <div class="actions section-gap">
+            {% if not open_for_applications %}
+              <form method="post" action="{% url 'carpool:close_trip' trip.pk 'complete' %}">
+                {% csrf_token %}<button type="submit">标记完成</button>
+              </form>
+            {% endif %}
+            <form method="post" action="{% url 'carpool:close_trip' trip.pk 'cancel' %}" data-confirm="确定取消行程并关闭相关加入申请？">
+              {% csrf_token %}<button type="submit" class="danger">取消行程</button>
+            </form>
+          </div>
+        {% else %}<p class="muted">该行程已关闭，可查看申请历史。</p>{% endif %}
+      {% elif my_application %}
+        <div class="section-heading"><h2>加入申请</h2></div>
+        <p class="status-pill" data-state="{{ my_application.status }}">我的申请 · {{ my_application.get_status_display }}</p>
+        {% if open_for_applications %}
+          {% if my_application.status == "pending" or my_application.status == "confirmed" %}
+            <form method="post" action="{% url 'carpool:application_action' my_application.pk 'withdraw' %}" data-confirm="确定撤回本次加入申请？">
+              {% csrf_token %}<button type="submit" class="danger">撤回申请</button>
+            </form>
+          {% endif %}
+        {% endif %}
+      {% elif open_for_applications %}
+        <div class="section-heading"><h2>加入这趟行程</h2></div>
+        {% if trip.available_seats > 0 %}
+          <p class="muted">提交后由发起人确认座位。</p>
+          <form method="post" action="{% url 'carpool:apply' trip.pk %}">
+            {% csrf_token %}<button type="submit">申请加入</button>
+          </form>
+        {% else %}<p class="notice warning">行程已满。</p>{% endif %}
+      {% endif %}
+    </aside>
+  </div>
+  {% if can_access_exchange %}
+    <section class="panel section-gap">
+      <div class="section-heading">
+        <h2>拼车成员及联系方式</h2>
+        <a class="button secondary" href="{% url 'carpool:trip_exchange' trip.pk %}">拼车交流</a>
+      </div>
+      {% if contacts %}
+        <ul class="exchange-members">
+          {% for member in contacts %}
+            <li>
+              <span class="status-pill">{{ member.role }}</span>
+              <strong>{{ member.name }}</strong>
+              {% if member.phone %}
+                <a href="tel:{{ member.phone }}" data-phone-number>{{ member.phone }}</a>
+                <button class="secondary" type="button" data-copy-phone hidden>复制手机号</button>
+                <span class="muted" data-copy-feedback role="status"></span>
+              {% else %}
+                <span class="muted">暂无手机号</span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}<p class="muted">行程关闭后，仅可查看有权访问的历史留言。</p>{% endif %}
+    </section>
+  {% endif %}
+  {% if owner %}
+    <section class="panel section-gap">
+      <div class="section-heading"><h2>加入申请</h2></div>
+      <ul class="record-list">
+        {% for application in applications %}
+          <li>
+            <div class="record-line"><strong>{{ application.applicant.get_full_name|default:application.applicant.username }}</strong>
+              <span class="status-pill" data-state="{{ application.status }}">{{ application.get_status_display }}</span>
+            </div>
+            {% if open_for_applications and application.status == "pending" %}
+              <div class="actions">
+                {% if trip.available_seats > 0 %}
+                  <form method="post" action="{% url 'carpool:application_action' application.pk 'confirm' %}">
+                    {% csrf_token %}<button type="submit">确认加入</button>
+                  </form>
+                {% endif %}
+                <form method="post" action="{% url 'carpool:application_action' application.pk 'reject' %}">
+                  {% csrf_token %}<button type="submit" class="secondary">拒绝申请</button>
+                </form>
+              </div>
+            {% endif %}
+          </li>
+        {% empty %}<li class="empty">暂无申请。</li>{% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+{% endblock %}

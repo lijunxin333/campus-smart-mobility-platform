@@ -1,0 +1,63 @@
+{% extends "ops/base.html" %}
+{% comment %}
+文件用途：动态运力管理页
+所属模块：班车运营
+架构层次：表示层
+主要职责：展示时段查询、运力缺口、增班建议及经确认的增班表单。
+{% endcomment %}
+{% block title %}动态运力{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <a class="breadcrumb-link" href="{% url 'accounts:operations' %}">返回班车运营工作台</a>
+    <h1>动态运力</h1><p>以可预约的已发布班次为范围，比较去重候补与现有空余座位。</p>
+  </header>
+  <form method="get" class="filter-panel" action="{% url 'shuttle:capacity_overview' %}">
+    {% include "components/form_fields.html" with form=filter_form only %}<button type="submit">计算缺口</button>
+  </form>
+  {% if result %}
+    <div class="section-heading">
+      <div><h2>{{ window.operating_date|date:"Y-m-d" }} · {{ window.route.name }}</h2>
+        <p>{{ window.resolved_direction }} · {{ window.start_time|time:"H:i" }} 至 {{ window.end_time|time:"H:i" }}</p></div>
+    </div>
+    <dl class="metrics">
+      <div class="panel"><dt>可预约容量</dt><dd>{{ result.capacity }} 座</dd></div>
+      <div class="panel"><dt>已确认</dt><dd>{{ result.confirmed }} 席</dd></div>
+      <div class="panel"><dt>剩余座位</dt><dd>{{ result.remaining }} 座</dd></div>
+      <div class="panel"><dt>待满足候补（已去重）</dt><dd>{{ result.unserved }} 人</dd></div>
+      <div class="panel warning-stat"><dt>净缺口</dt><dd>{{ result.shortage }} 座</dd></div>
+      <div class="panel accent-stat"><dt>建议增加</dt><dd>{{ result.suggested_trips }} 个车次</dd></div>
+    </dl>
+    {% if result.shortage %}<p class="notice warning">当前时段运力不足。新增班次须人工确认，原候补保留。</p>{% endif %}
+    <section class="panel">
+      <div class="section-heading"><h2 id="capacity-trips-heading">时段运力明细</h2></div>
+      {% if result.capacity %}
+        <div class="capacity-meter">
+          <label for="capacity-meter">已确认席位 / 可预约容量</label>
+          <meter id="capacity-meter" value="{{ result.confirmed }}" max="{{ result.capacity }}">{{ result.confirmed }} / {{ result.capacity }}</meter>
+        </div>
+      {% endif %}
+      {% if result.remaining %}<p class="muted">本时段仍有余位，可引导候补乘客自行选择其他有位班次。</p>{% endif %}
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="capacity-trips-heading">
+        <table class="wide-table">
+          <thead><tr><th scope="col">班次</th><th scope="col">发车</th><th scope="col">确认 / 容量</th><th scope="col">余位</th><th scope="col">候补人次</th></tr></thead>
+          <tbody>
+            {% for trip in result.trips %}
+              <tr><td><a href="{% url 'shuttle:ops_trip_detail' trip.pk %}">{{ trip.display_code }}</a></td>
+                <td>{{ trip.departure_at|date:"H:i" }}</td><td>{{ trip.confirmed_count }} / {{ trip.capacity }}</td>
+                <td>{{ trip.available_seats }}</td><td>{{ trip.waitlist_count }}</td></tr>
+            {% empty %}<tr><td colspan="5" class="empty">本分组暂无可预约班次。</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+  {% if add_form %}
+    <section class="panel section-gap">
+      <div class="section-heading"><h2>人工确认增班</h2></div>
+      <form method="post" class="form-grid" action="{% url 'shuttle:add_capacity_trip' %}">
+        {% csrf_token %}{% include "components/form_fields.html" with form=add_form only %}
+        <div class="actions"><button type="submit">确认并发布一趟班次</button></div>
+      </form>
+    </section>
+  {% endif %}
+{% endblock %}

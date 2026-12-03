@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% comment %}
+文件用途：学生本人预约详情
+所属模块：班车预约
+架构层次：表示层
+主要职责：展示车次、上下车站、预约票价和状态，按条件显示签到码或取消入口。
+{% endcomment %}
+{% load shuttle_money %}
+{% block title %}我的预约{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <a class="breadcrumb-link" href="{% url 'accounts:student' %}">返回个人中心</a>
+    <h1>{{ booking.trip.route_name_snapshot }}</h1>
+    <p>预约 #{{ booking.pk }} · <span class="status-pill" data-state="{{ booking.status }}">{{ booking.get_status_display }}</span></p>
+  </header>
+  <div class="detail-layout">
+    <section class="panel">
+      <h2>预约信息</h2>
+      <dl class="fact-list">
+        <div><dt>发车时间</dt><dd>{{ booking.trip.departure_at|date:"Y-m-d H:i" }}</dd></div>
+        <div><dt>上车站</dt><dd>{{ booking.boarding_stop.name_snapshot }}{% if booking.boarding_stop.address_hint_snapshot %} · {{ booking.boarding_stop.address_hint_snapshot }}{% endif %}</dd></div>
+        <div><dt>车牌号</dt><dd>{{ booking.trip.plate_snapshot|default:"未公布" }}</dd></div>
+        <div><dt>下车站</dt><dd>{{ booking.alighting_stop.name_snapshot }}</dd></div>
+        {% if booking.fare_snapshot_cents is not None %}<div><dt>预约票价</dt><dd>{{ booking.fare_snapshot_cents|yuan }}</dd></div>{% endif %}
+      </dl>
+      {% if not has_departed and not booking.checkin and booking.trip.status == "published" %}
+        {% if booking.status == "confirmed" or booking.status == "waitlisted" %}
+          <form method="post" action="{% url 'shuttle:cancel_booking' booking.pk %}" data-confirm="确定取消本次班车预约？已确认座位可能分配给候补乘客。">
+            {% csrf_token %}<button type="submit" class="danger">取消预约</button>
+          </form>
+        {% endif %}
+      {% endif %}
+    </section>
+    <aside class="panel panel-raised" aria-labelledby="checkin-heading">
+      <div class="section-heading"><h2 id="checkin-heading">乘车签到</h2></div>
+      {% if booking.status == "cancelled" %}
+        <p class="notice warning">预约已取消</p>
+      {% elif booking.checkin and booking.trip.status == "completed" %}
+        <p class="notice success">已完成乘车 · 签到时间 {{ booking.checkin.verified_at|date:"Y-m-d H:i" }}</p>
+      {% elif booking.checkin %}
+        <p class="notice success">已签到 · {{ booking.checkin.verified_at|date:"Y-m-d H:i" }}</p>
+      {% elif booking.status == "confirmed" and booking.trip.status == "published" and not has_departed %}
+        <p class="notice success">等待乘车。接驳乘客请在发车前 30 分钟内到上车点扫描班次二维码。</p>
+        <p>预约编号 <strong>#{{ booking.pk }}</strong></p>
+        {% if booking.trip.supports_reservations %}<p><a class="button secondary" href="{% url 'shuttle:onsite_checkin' booking.trip_id %}">输入现场签到码</a></p>{% endif %}
+      {% elif booking.status == "confirmed" and has_departed %}
+        <p class="notice warning">未签到</p>
+      {% elif booking.status == "waitlisted" and not has_departed %}
+        <p class="notice warning">正在候补，请在个人中心查看确认结果。</p>
+      {% elif booking.status == "waitlist_closed" or booking.status == "waitlisted" %}
+        <p class="notice warning">候补已结束。</p>
+      {% else %}
+        <p class="muted">当前预约状态没有可用的签到码。</p>
+      {% endif %}
+    </aside>
+  </div>
+{% endblock %}

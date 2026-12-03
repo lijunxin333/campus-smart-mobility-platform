@@ -1,0 +1,52 @@
+{% extends "ops/base.html" %}
+{% comment %}
+文件用途：系统管理员拼车处置页
+所属模块：学生拼车
+架构层次：表示层
+主要职责：按日期和状态展示行程，提供填写原因的取消表单与最新处置记录。
+{% endcomment %}
+{% block title %}拼车管理{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <a class="breadcrumb-link" href="{% url 'admin:index' %}">返回系统管理</a>
+    <h1>拼车管理</h1><p>按日期和状态查看行程。取消开放行程须填写原因，并保留处置记录。</p>
+  </header>
+  <form method="get" class="filter-panel">
+    {% include "components/form_fields.html" with form=filter_form only %}<button type="submit">筛选</button>
+  </form>
+  <section class="panel" data-page-size="12">
+    <div class="section-heading"><h2 id="moderation-trips">拼车行程</h2></div>
+    <div class="table-scroll" tabindex="0" role="region" aria-labelledby="moderation-trips">
+      <table class="wide-table moderation-table">
+        <thead><tr><th scope="col">行程</th><th scope="col">发起人</th><th scope="col">出发时间</th><th scope="col">状态</th><th scope="col">申请</th><th scope="col">处置</th></tr></thead>
+        <tbody>
+          {% for trip in trips %}
+            <tr data-page-item><td>{{ trip }}</td><td>{{ trip.publisher.get_full_name|default:trip.publisher.username }}</td>
+              <td>{{ trip.departure_at|date:"Y-m-d H:i" }}</td><td><span class="status-pill" data-state="{{ trip.status }}">{{ trip.get_status_display }}</span></td>
+              <td><strong>收到 {{ trip.application_count }}</strong><br>
+                <small>待确认 {{ trip.pending_count }} · 已确认 {{ trip.confirmed_count }}</small></td>
+              <td>
+                {% if trip.status == "open" %}
+                  <form class="list-compact" method="post" action="{% url 'carpool:moderate_cancel' trip.pk %}" data-confirm="确定取消该拼车行程？处置原因和状态将保留在操作记录中。">
+                    {% csrf_token %}
+                    <label for="reason-{{ trip.pk }}">处置原因</label>
+                    <input id="reason-{{ trip.pk }}" type="text" name="{{ reason_form.reason.html_name }}" maxlength="240" required>
+                    <button type="submit" class="danger">取消行程</button>
+                  </form>
+                {% else %}—{% endif %}
+              </td></tr>
+          {% empty %}<tr><td colspan="6" class="empty">没有符合条件的行程。</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <button type="button" class="secondary more-row" data-page-more hidden>显示更多行程</button>
+  </section>
+  <section class="panel section-gap">
+    <div class="section-heading"><h2>最近处置记录</h2></div>
+    <ul class="record-list">
+      {% for entry in recent_actions %}
+        <li>行程 #{{ entry.object_id }} · {{ entry.after.reason }}<span class="record-meta">{{ entry.occurred_at|date:"m-d H:i" }} · {{ entry.actor.username }}</span></li>
+      {% empty %}<li class="empty">暂无处置记录。</li>{% endfor %}
+    </ul>
+  </section>
+{% endblock %}

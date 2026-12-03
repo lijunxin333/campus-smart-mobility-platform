@@ -1,0 +1,71 @@
+/*
+ * 文件用途：校园品牌后台样式
+ * 所属模块：管理后台
+ * 架构层次：表示层
+ * 主要职责：复用设计变量统一 Django Admin 的校标栏、导航、数据表、表单和按钮，并适配窄屏后台。
+ */
+
+:is(:root, html[data-theme]) {
+    --body-bg: var(--background);
+    --body-fg: var(--text-primary);
+    --body-quiet-color: var(--text-secondary);
+    --hairline-color: var(--border);
+    --border-color: var(--border);
+    --primary: var(--brand-primary);
+    --secondary: var(--brand-tint);
+    --primary-fg: var(--surface);
+    --button-fg: var(--surface);
+    --accent: var(--primary);
+    --header-color: var(--primary);
+    --header-branding-color: var(--text-primary);
+    --header-bg: var(--surface);
+    --header-link-color: var(--text-primary);
+    --breadcrumbs-fg: var(--text-secondary);
+    --breadcrumbs-bg: var(--secondary);
+    --breadcrumbs-link-fg: var(--primary);
+    --link-fg: var(--primary);
+    --link-hover-color: var(--primary-hover);
+    --link-selected-fg: var(--primary-deep);
+    --button-bg: var(--primary);
+    --button-hover-bg: var(--primary-hover);
+    --default-button-bg: var(--primary);
+    --default-button-hover-bg: var(--primary-hover);
+    --delete-button-bg: var(--danger);
+    --delete-button-hover-bg: var(--primary-hover);
+    --selected-row: var(--secondary);
+    --selected-bg: var(--secondary);
+    --darkened-bg: var(--background);
+    --font-family-primary: var(--font-ui);
+}
+#header { border-top: 4px solid var(--logo-red); border-bottom: 1px solid var(--border); padding-block: 13px; }
+.campus-admin-brand a { display: flex; align-items: center; gap: 14px; font-weight: 750; color: var(--text-primary); }
+.campus-admin-brand img { display: block; width: 140px; height: auto; }
+.campus-admin-brand span { padding-inline-start: 13px; border-inline-start: 1px solid var(--border); font-size: 17px; }
+div.breadcrumbs { border-bottom: 1px solid var(--border); }
+#content h1 { font-size: clamp(24px, 3vw, 33px); font-weight: 740; color: var(--text-primary); line-height: 1.25; }
+.module { border: 1px solid var(--border); background: var(--surface); }
+.module h2, .module caption, .inline-group h2 { background: var(--primary); color: var(--surface); font-weight: 720; }
+.module caption a.section:is(:link, :visited), .module h2 a { color: var(--surface); }
+#nav-sidebar { background: var(--surface); }
+#nav-sidebar .module { border-inline: 0; }
+#nav-sidebar .current-model { background: var(--secondary); }
+#changelist .results { max-width: 100%; overflow-x: auto; }
+#changelist-search { flex-wrap: wrap; }
+#content-related { border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.campus-admin-entry { border-radius: var(--radius-sm); overflow: hidden; margin-bottom: 18px; }
+.campus-admin-entry p { padding-inline: 13px; }
+a.campus-admin-button { background: var(--primary); color: var(--surface); display: inline-block; padding: 7px 11px; border-radius: var(--radius-sm); font-weight: 650; }
+a.campus-admin-button:hover { background: var(--primary-hover); color: var(--surface); }
+.campus-admin-footer { border-top: 1px solid var(--border); color: var(--text-secondary); padding: 13px max(13px, 3vw); }
+#user-tools a:focus-visible, #user-tools button:focus-visible, #content a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+html[data-theme=dark] .campus-admin-brand img { border-radius: 4px; background: var(--logo-backdrop); padding: 3px; }
+@media (max-width: 767px) {
+    #header { gap: 7px; padding-inline: 10px; flex-wrap: wrap; }
+    .campus-admin-brand { margin: 0; }
+    .campus-admin-brand img { width: 106px; }
+    .campus-admin-brand span { font-size: 14px; }
+    #content { padding-inline: 12px; }
+    #changelist #toolbar form { flex-wrap: wrap; }
+    #changelist #toolbar form #searchbar { min-width: 0; }
+}

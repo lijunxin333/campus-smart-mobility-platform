@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% comment %}
+文件用途：校园出行首页
+所属模块：综合出行
+架构层次：表示层
+主要职责：展示学生近期出行摘要和匿名访客的服务说明。
+{% endcomment %}
+{% load shuttle_money %}
+{% block content %}
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="hero-kicker">{% include "components/icon.html" with icon="pin" only %} 中央民族大学出行服务</div>
+      <h1>{% if travel_form %}校园出行{% else %}校园智慧通勤与共享出行管理平台{% endif %}</h1>
+      {% if travel_form %}
+        <p>{{ user.get_full_name|default:user.username }}，你好。这里可以查看通勤时刻摘要和你的近期出行。</p>
+      {% else %}
+        <p>查询校园班车与学生拼车，管理预约、签到和个人出行记录。</p>
+        {% if not user.is_authenticated %}<a class="button" href="{% url 'accounts:login' %}">登录后查询出行 {% include "components/icon.html" with icon="arrow" only %}</a>{% endif %}
+      {% endif %}
+    </div>
+    {% include "components/route_visual.html" %}
+  </section>
+  {% if travel_form %}
+    <div class="record-grid section-gap">
+      <section class="panel">
+        <h2>通勤时刻摘要</h2>
+        <p class="record-meta">{{ timetable_day|date:"Y-m-d" }} · 每个方向前两班</p>
+        <ul class="record-list">
+          {% for route, departures in weekly_preview %}
+            <li><span>{{ route.direction_label }}</span>
+              <span class="record-meta">{% for departure in departures %}{{ departure|time:"H:i" }}{% if not forloop.last %}、{% endif %}{% endfor %} · {{ route.timetable_fare|yuan }}</span>
+            </li>
+          {% empty %}<li class="empty">该日暂无适用的固定时刻。</li>{% endfor %}
+        </ul>
+      </section>
+      <section class="panel">
+        <h2>近期预约</h2>
+        <ul class="record-list">
+          {% for booking in upcoming_bookings %}
+            <li><div class="record-line">
+              <a href="{% url 'shuttle:booking_detail' booking.pk %}">{{ booking.trip.route_name_snapshot }}</a>
+              <span class="status-pill" data-state="{{ booking.status }}">{% if booking.checkin %}已签到{% else %}{{ booking.get_status_display }}{% endif %}</span>
+            </div><span class="record-meta">{{ booking.trip.departure_at|date:"m-d H:i" }}</span></li>
+          {% empty %}<li class="empty">暂无待出行的接驳预约。</li>{% endfor %}
+        </ul>
+      </section>
+    </div>
+    {% if not travel_form.errors %}
+      <div class="section-heading section-gap">
+        <h2>近期出行</h2>
+      </div>
+      <div class="record-grid">
+        <section class="panel">
+          <div class="section-heading">
+            <h3>{% include "components/icon.html" with icon="bus" only %} 交通枢纽接驳</h3>
+          </div>
+          {% if shuttle_trips %}
+            <ul class="record-list">
+              {% for trip in shuttle_trips %}
+                <li>
+                  <div class="record-line"><a href="{% url 'shuttle:trip_detail' trip.pk %}">{{ trip.route_name_snapshot }}</a>
+                    {% shuttle_state trip as state %}{% include "shuttle/service_status.html" with state=state trip=trip only %}
+                  </div>
+                  <span class="record-meta">{{ trip.departure_at|date:"m-d H:i" }} · {{ trip.fare_cents|yuan }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}<p class="empty-state">暂无可展示的接驳班次。</p>{% endif %}
+        </section>
+        <section class="panel">
+          <div class="section-heading">
+            <h3>{% include "components/icon.html" with icon="car" only %} 学生拼车</h3>
+          </div>
+          {% if carpool_trips %}
+            <ul class="record-list">
+              {% for trip in carpool_trips %}
+                <li>
+                  <div class="record-line"><a href="{% url 'carpool:trip_detail' trip.pk %}">{{ trip }}</a>
+                    <span class="status-pill" data-state="{% if trip.available_seats %}open{% else %}waitlisted{% endif %}">余 {{ trip.available_seats }} 座</span>
+                  </div>
+                  <span class="record-meta">{{ trip.departure_at|date:"m-d H:i" }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}<p class="empty-state">暂无可展示的拼车行程。</p>{% endif %}
+        </section>
+      </div>
+    {% endif %}
+    <aside class="notice section-gap"><strong>乘车提醒</strong>　确认预约后，请在发车前 30 分钟内到上车点扫描班次现场二维码并确认签到。</aside>
+  {% else %}
+    <div class="record-grid section-gap" aria-label="服务说明">
+      <section class="panel"><div class="section-heading"><h2>{% include "components/icon.html" with icon="bus" only %} 校园班车</h2></div><p class="muted">查看通勤时刻。接驳预约确认后，可到场扫码签到。</p></section>
+      <section class="panel"><div class="section-heading"><h2>{% include "components/icon.html" with icon="car" only %} 学生拼车</h2></div><p class="muted">按出发地和目的地查找行程，申请由发起人确认。</p></section>
+    </div>
+  {% endif %}
+{% endblock %}

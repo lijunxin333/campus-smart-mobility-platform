@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% comment %}
+文件用途：学生班车查询页
+所属模块：班车预约
+架构层次：表示层
+主要职责：展示日期和线路类型筛选、班次、余位、票价及查看详情的入口。
+{% endcomment %}
+{% load shuttle_money %}
+{% block title %}班车查询{% endblock %}
+{% block content %}
+  <header class="page-heading"><h1>交通枢纽接驳预约</h1><p>查询已发布的五棵松和篱笆房接驳班次。<a href="{% url 'shuttle:timetable' %}">查看校园通勤时刻表</a></p></header>
+  <form method="get" class="filter-panel">
+    {% include "components/form_fields.html" with form=filter_form only %}
+    <button type="submit">{% include "components/icon.html" with icon="search" only %}筛选</button>
+  </form>
+  {% if trips %}
+    <section aria-label="班次结果" data-page-size="12">
+      {% for trip in trips %}
+        <article class="panel trip-card" data-page-item>
+          <div>
+            <span class="status-pill">{{ trip.route.get_kind_display }}</span>{% if trip.audience %} <span class="status-pill">{{ trip.get_audience_display }}</span>{% endif %}
+            <h2><a href="{% url 'shuttle:trip_detail' trip.pk %}">{{ trip.route_name_snapshot }}</a></h2>
+            <p class="trip-meta"><span>{% include "components/icon.html" with icon="pin" only %} {{ trip.direction_snapshot }}</span></p>
+            <p class="trip-meta">
+              <span>发车 {{ trip.departure_at|date:"Y-m-d H:i" }}</span>
+              {% if trip.plate_snapshot %}<span>车牌 {{ trip.plate_snapshot }}{% if trip.vehicle %} · {{ trip.vehicle.kind }}{% endif %}</span>{% endif %}
+            </p>
+          </div>
+          <aside>
+            <span class="trip-price">{{ trip.fare_cents|yuan }}</span>
+            {% shuttle_state trip now as state %}
+            {% include "shuttle/service_status.html" with state=state trip=trip only %}
+            {% if state == "available" or state == "waitlist" %}
+              <div><a class="button secondary" href="{% url 'shuttle:book' trip.pk %}">{% if state == "waitlist" %}加入候补{% else %}前往预约{% endif %} {% include "components/icon.html" with icon="arrow" only %}</a></div>
+            {% endif %}
+          </aside>
+        </article>
+      {% endfor %}
+      <button type="button" class="secondary more-row" data-page-more hidden>显示更多班次</button>
+    </section>
+  {% else %}<div class="empty-state"><strong>没有符合条件的班次。</strong>试试其他日期或线路类型。</div>{% endif %}
+{% endblock %}

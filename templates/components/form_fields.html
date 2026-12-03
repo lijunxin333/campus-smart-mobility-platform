@@ -1,0 +1,8 @@
+{% comment %}
+文件用途：表单字段集合
+所属模块：公共页面组件
+架构层次：表示层
+主要职责：展示非字段错误和隐藏字段，通过公用组件渲染可见输入与对应反馈。
+{% endcomment %}{{ form.non_field_errors }}
+{% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
+{% for field in form.visible_fields %}{% include "components/form_field.html" with field=field only %}{% endfor %}

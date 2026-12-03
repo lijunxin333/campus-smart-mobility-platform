@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% comment %}
+文件用途：拼车交流页面
+所属模块：学生拼车
+架构层次：表示层
+主要职责：显示行程成员与历史留言，并在权限允许时提交新留言。
+{% endcomment %}
+{% block title %}拼车交流{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <a class="breadcrumb-link" href="{% url 'carpool:trip_detail' trip.pk %}">返回行程详情</a>
+    <h1>拼车交流</h1>
+    <p>{{ trip }} · <time datetime="{{ trip.departure_at|date:'c' }}">{{ trip.departure_at|date:'Y-m-d H:i' }}</time></p>
+  </header>
+
+  <section class="panel" aria-labelledby="exchange-members-heading">
+    <div class="section-heading"><h2 id="exchange-members-heading">行程成员</h2></div>
+    <ul class="exchange-members">
+      {% for member in members %}
+        <li><span class="status-pill">{{ member.role }}</span><strong>{{ member.name }}</strong></li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="panel section-gap" aria-labelledby="exchange-history-heading">
+    <div class="section-heading">
+      <h2 id="exchange-history-heading">历史留言</h2>
+      <a class="button secondary" href="{% url 'carpool:trip_exchange' trip.pk %}">刷新最新留言</a>
+    </div>
+    {% if page.has_other_pages %}
+      <nav class="actions" aria-label="留言分页">
+        {% if page.has_next %}<a href="?page={{ page.next_page_number }}">更早留言</a>{% endif %}
+        {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">较新留言</a>{% endif %}
+      </nav>
+    {% endif %}
+    <ol class="exchange-messages">
+      {% for note in history %}
+        <li class="exchange-message{% if note.sender_id == user.pk %} is-own{% endif %}">
+          <header>
+            <strong>{{ note.sender.get_full_name|default:note.sender.username }}</strong>
+            {% if note.sender_id == user.pk %}<span class="status-pill">我</span>{% endif %}
+            <time datetime="{{ note.created_at|date:'c' }}">{{ note.created_at|date:'Y-m-d H:i:s' }}</time>
+          </header>
+          <p>{{ note.content }}</p>
+        </li>
+      {% empty %}<li class="empty">还没有留言。</li>{% endfor %}
+    </ol>
+    {% if can_send %}
+      <form class="section-gap" method="post" action="{% url 'carpool:trip_exchange' trip.pk %}">
+        {% csrf_token %}
+        {% include "components/form_fields.html" with form=form only %}
+        <button type="submit">发送留言</button>
+      </form>
+    {% else %}
+      <p class="muted section-gap">行程已关闭，留言只读。</p>
+      {{ form.non_field_errors }}
+    {% endif %}
+  </section>
+{% endblock %}

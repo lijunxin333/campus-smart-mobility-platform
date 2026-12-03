@@ -1,0 +1,34 @@
+{% extends "ops/base.html" %}
+{% comment %}
+文件用途：运营预约名单页
+所属模块：班车运营
+架构层次：表示层
+主要职责：根据预约状态筛选名单，展示乘客、预约状态及签到结果。
+{% endcomment %}
+{% block title %}班车预约名单{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <a class="breadcrumb-link" href="{% url 'shuttle:ops_trip_detail' trip.pk %}">返回班次</a>
+    <h1>{{ trip.route_name_snapshot }} · 预约名单</h1>
+    <p>{{ trip.departure_at|date:"Y-m-d H:i" }} · 确认 {{ trip.confirmed_count }} 人 · 候补 {{ trip.waitlist_count }} 人</p>
+  </header>
+  <form method="get" class="filter-panel">
+    {% include "components/form_fields.html" with form=filter_form only %}<button type="submit">筛选</button>
+  </form>
+  <section class="panel" data-page-size="16" aria-labelledby="booking-roster">
+    <div class="section-heading"><h2 id="booking-roster">乘客名单</h2></div>
+    <div class="table-scroll" tabindex="0" role="region" aria-labelledby="booking-roster">
+      <table>
+        <thead><tr><th scope="col">乘客</th><th scope="col">预约状态</th><th scope="col">签到状态</th></tr></thead>
+        <tbody>
+          {% for booking in bookings %}
+            <tr data-page-item><td>{{ booking.student.get_full_name|default:booking.student.username }}</td>
+              <td><span class="status-pill" data-state="{{ booking.status }}">{{ booking.get_status_display }}</span></td>
+              <td>{% if booking.checkin %}<span class="status-pill" data-state="checked-in">已签到</span>{% elif booking.status == "confirmed" and trip.status == "completed" %}<span class="status-pill" data-state="missed">未签到</span>{% else %}—{% endif %}</td></tr>
+          {% empty %}<tr><td colspan="3" class="empty">暂无符合条件的预约。</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <button type="button" class="secondary more-row" data-page-more hidden>显示更多乘客</button>
+  </section>
+{% endblock %}

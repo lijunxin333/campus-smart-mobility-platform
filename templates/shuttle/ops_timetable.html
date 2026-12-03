@@ -1,0 +1,15 @@
+{% extends "ops/base.html" %}
+{% block title %}时刻表管理{% endblock %}
+{% block content %}
+<header class="page-heading"><h1>时刻表管理</h1><p>通勤与实践专线直接读取固定计划。编辑或停用一行后，学生端立即更新。</p>
+<a class="button" href="{% url 'shuttle_catalog:shuttle_scheduleplan_add' %}">新增时刻</a></header>
+<section class="panel section-gap"><h2>线路、站点与官方图片</h2>
+<ul class="record-list">{% for route in routes %}<li class="record-line"><span>{{ route.name }} · {{ route.direction_label }}</span>
+<div class="actions"><a href="{% url 'shuttle_catalog:shuttle_shuttleroute_change' route.pk %}">编辑方向与站点</a>
+<a href="{% url 'shuttle:timetable_image_upload' route.pk %}">{% if route.timetable_image %}替换图片{% else %}上传图片{% endif %}</a>
+{% if route.timetable_image %}<a href="{% url 'shuttle:timetable_image' route.pk %}">查看图片</a>{% endif %}</div></li>{% endfor %}</ul></section>
+<div class="section-heading section-gap"><h2>每周发车计划</h2></div>
+<div class="panel table-scroll" tabindex="0" role="region" aria-label="每周发车计划"><table class="wide-table"><thead><tr><th scope="col">线路及方向</th><th scope="col">运行日</th><th scope="col">发车</th><th scope="col">生效期</th><th scope="col">状态</th><th scope="col">操作</th></tr></thead><tbody>
+{% for plan in plans %}<tr data-plan="{{ plan.pk }}"><td>{{ plan.route.name }} · {{ plan.route.direction_label }}</td><td>{{ plan.running_days }}</td><td>{{ plan.departure_time|time:"H:i" }}</td><td>{{ plan.effective_from|date:"Y-m-d" }}{% if plan.effective_until %} 至 {{ plan.effective_until|date:"Y-m-d" }}{% endif %}</td><td>{{ plan.is_active|yesno:"启用,停用" }}</td><td><a href="{% url 'shuttle_catalog:shuttle_scheduleplan_change' plan.pk %}">编辑或停用</a></td></tr>{% empty %}<tr><td colspan="6">暂无时刻。</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

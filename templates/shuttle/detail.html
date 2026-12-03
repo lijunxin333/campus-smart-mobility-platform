@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% comment %}
+文件用途：学生班次详情
+所属模块：班车预约
+架构层次：表示层
+主要职责：展示班次、站点、车辆、票价和余位，提供预约入口，并在无余位时提供同方向拼车链接。
+{% endcomment %}
+{% load shuttle_money %}
+{% block title %}班次详情{% endblock %}
+{% block content %}
+  <header class="page-heading"><a class="breadcrumb-link" href="{% url 'shuttle:trip_list' %}">返回班车查询</a><h1>{{ trip.route_name_snapshot }}</h1></header>
+  <div class="detail-layout">
+    <section class="panel">{% include "shuttle/trip_summary.html" %}</section>
+    <aside class="panel panel-raised">
+      {% shuttle_state trip now as state %}
+      {% include "shuttle/service_status.html" with state=state trip=trip only %}
+      {% if state == "timetable" %}
+        {% if trip.audience == "teacher" %}<p>教师直接乘车。学生在教师班车有空位时可乘坐。</p>{% else %}<p>请按时到公布的上车地点乘车。</p>{% endif %}
+      {% elif state == "pending" %}
+        <p>运营信息核实并发布后，可在此预约。</p>
+      {% elif state == "available" or state == "waitlist" %}
+      <p>余位 {{ trip.available_seats }} · 候补 {{ trip.waitlist_count }} 人</p>
+      <div class="actions"><a class="button" href="{% url 'shuttle:book' trip.pk %}">{% if state == "waitlist" %}加入候补{% else %}前往预约{% endif %}</a>
+        {% if state == "waitlist" %}<a class="button secondary" href="{% url 'carpool:trip_list' %}?{{ carpool_query }}">查看同方向拼车</a>{% endif %}
+      </div>
+      {% endif %}
+    </aside>
+  </div>
+{% endblock %}

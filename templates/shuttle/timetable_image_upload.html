@@ -1,0 +1,13 @@
+{% extends "ops/base.html" %}
+{% block title %}官方时刻表图片{% endblock %}
+{% block content %}
+<header class="page-heading"><a href="{% url 'shuttle:ops_timetable' %}">返回时刻表管理</a><h1>官方时刻表图片</h1><p>{{ route.name }} · {{ route.direction_label }}</p></header>
+<section class="panel">
+  <p>支持 PNG 和 JPEG，最大 5 MiB。结构化时刻仍由每周计划维护。</p>
+  {% if route.timetable_image %}<p><a href="{% url 'shuttle:timetable_image' route.pk %}">查看当前图片</a></p>{% endif %}
+  <form class="form-grid" method="post" enctype="multipart/form-data">
+    {% csrf_token %}{% include "components/form_fields.html" with form=form only %}
+    <button type="submit">保存图片</button>
+  </form>
+</section>
+{% endblock %}

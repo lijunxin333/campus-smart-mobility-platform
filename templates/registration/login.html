@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% comment %}
+文件用途：校园账号登录页
+所属模块：用户管理
+架构层次：表示层
+主要职责：展示用户名和密码表单、登录错误反馈及登录后跳转所需参数。
+{% endcomment %}
+{% block title %}登录{% endblock %}
+{% block content %}
+  <div class="auth-layout">
+    <section class="hero">
+      <div class="hero-kicker">{% include "components/icon.html" with icon="pin" only %} 中央民族大学出行服务</div>
+      <h1>校园出行平台</h1>
+      <p>集中查询班车、拼车和个人出行记录。</p>
+      {% include "components/route_visual.html" %}
+    </section>
+    <section class="auth-panel" aria-labelledby="login-heading">
+      <h2 id="login-heading">登录校园出行平台</h2>
+      <p class="muted">使用已有账号进入对应的出行服务。</p>
+      <form method="post" action="{% url 'accounts:login' %}">
+        {% csrf_token %}
+        {% include "components/form_fields.html" with form=form only %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <button type="submit">登录</button>
+      </form>
+    </section>
+  </div>
+{% endblock %}

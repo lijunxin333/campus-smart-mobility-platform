@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% comment %}
+文件用途：个人出行记录页
+所属模块：综合出行
+架构层次：表示层
+主要职责：按条件展示本人的班车预约、拼车发布和加入申请，并提供详情入口。
+{% endcomment %}
+{% block title %}我的出行{% endblock %}
+{% block content %}
+  <header class="page-heading"><h1>我的出行</h1><p>查看班车预约、签到及拼车历史。</p></header>
+  <section class="panel section-heading" aria-label="个人资料">
+    <div class="actions"><span class="icon-tile">{% include "components/icon.html" with icon="user" only %}</span>
+      <div><h2>{{ user.get_full_name|default:user.username }}</h2><p>账号 {{ user.username }}</p></div>
+    </div>
+    <span class="status-pill">学生</span>
+  </section>
+  <form method="get" class="filter-panel" action="{% url 'accounts:student' %}{% if request.GET.section == 'bookings' %}#shuttle-records{% endif %}">
+    {% if request.GET.section == "bookings" %}<input type="hidden" name="section" value="bookings">{% endif %}
+    {% include "components/form_fields.html" with form=filter_form only %}<button type="submit">筛选记录</button>
+  </form>
+  {% if not filter_form.errors %}
+    <section class="panel" id="shuttle-records">
+      <div class="section-heading"><h2>班车预约与签到</h2><a href="{% url 'shuttle:trip_list' %}">查班车</a></div>
+      <ul class="record-list">
+        {% for booking in shuttle_bookings %}
+          <li><div class="record-line"><a href="{% url 'shuttle:booking_detail' booking.pk %}">{{ booking.trip.route_name_snapshot }}</a>
+            <span class="status-pill" data-state="{% if booking.checkin %}checked-in{% elif booking.status == 'confirmed' and booking.trip.status == 'completed' %}missed{% else %}{{ booking.status }}{% endif %}">
+              {% if booking.checkin %}已签到{% elif booking.status == "confirmed" and booking.trip.status == "completed" %}未签到{% else %}{{ booking.get_status_display }}{% endif %}
+            </span></div>
+            <span class="record-meta">{{ booking.trip.departure_at|date:"Y-m-d H:i" }}{% if booking.checkin %} · 签到 {{ booking.checkin.verified_at|date:"H:i" }}{% endif %}</span></li>
+        {% empty %}<li class="empty">暂无预约。可按新日期查询已发布班次。</li>{% endfor %}
+      </ul>
+    </section>
+    <div class="record-grid section-gap">
+      <section class="panel">
+        <div class="section-heading"><h2>发布的拼车</h2><a href="{% url 'carpool:publish_trip' %}">发布行程</a></div>
+        <ul class="record-list">
+          {% for trip in published %}
+            <li><div class="record-line"><a href="{% url 'carpool:trip_detail' trip.pk %}">{{ trip }}</a>
+              <span class="status-pill" data-state="{{ trip.status }}">{{ trip.get_status_display }}</span></div>
+              <span class="record-meta">{{ trip.departure_at|date:"Y-m-d H:i" }} · 已确认 {{ trip.confirmed_count }} 人</span></li>
+          {% empty %}<li class="empty">暂无发布记录。</li>{% endfor %}
+        </ul>
+      </section>
+      <section class="panel">
+        <div class="section-heading"><h2>拼车申请</h2><a href="{% url 'carpool:trip_list' %}">查找拼车</a></div>
+        <ul class="record-list">
+          {% for application in applications %}
+            <li><div class="record-line"><a href="{% url 'carpool:trip_detail' application.trip_id %}">{{ application.trip }}</a>
+              <span class="status-pill" data-state="{{ application.status }}">{{ application.get_status_display }}</span></div>
+              <span class="record-meta">{{ application.trip.departure_at|date:"Y-m-d H:i" }}</span></li>
+          {% empty %}<li class="empty">暂无申请记录。</li>{% endfor %}
+        </ul>
+      </section>
+    </div>
+  {% endif %}
+{% endblock %}

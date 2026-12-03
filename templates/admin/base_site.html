@@ -1,0 +1,42 @@
+{% extends "admin/base.html" %}
+{% comment %}
+文件用途：Django Admin 品牌基础模板
+所属模块：管理后台
+架构层次：表示层
+主要职责：加载后台主题，设置校标、站点标题和公共页脚。
+{% endcomment %}
+{% load static i18n %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_header }}{% endblock %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/admin-campus.css' %}">
+{% endblock %}
+
+{% block branding %}
+  <div id="site-name" class="campus-admin-brand">
+    <a href="{% url 'admin:index' %}">
+      <img src="{% static 'brand/muc-logo.png' %}" width="544" height="128" alt="中央民族大学">
+      <span>{{ site_header }}</span>
+    </a>
+  </div>
+  {% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
+{% endblock %}
+
+{% block userlinks %}
+  {% if request.resolver_match.namespace == 'shuttle_catalog' and 'shuttle_admin' in campus_roles %}
+    <a href="{% url 'shuttle:ops_timetable' %}">时刻表管理</a> /
+    <a href="{% url 'accounts:operations' %}">出行概览</a> /
+  {% endif %}
+  {{ block.super }}
+{% endblock %}
+
+{% block content_title %}
+  {% if request.resolver_match.url_name == 'index' %}<h1>{{ site_header }}</h1>{% else %}{{ block.super }}{% endif %}
+{% endblock %}
+
+{% block footer %}
+  {% if not is_popup %}<div class="campus-admin-footer">中央民族大学 · 校园智慧通勤与共享出行管理平台</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "ops/base.html" %}
+{% comment %}
+文件用途：周期班次生成预览
+所属模块：班车运营
+架构层次：表示层
+主要职责：展示待生成批次的统计和明细，提供提交确认生成的操作入口。
+{% endcomment %}
+{% block title %}周期班次预览{% endblock %}
+{% block content %}
+  <header class="page-heading"><a class="breadcrumb-link" href="{% url 'shuttle:ops_trips' %}">返回班车排班</a><h1>周期班次预览</h1></header>
+  {% if form.errors %}
+    {{ form.errors }}
+  {% else %}
+    <div class="panel section-heading">
+      <p>可生成 {{ counts.created|default:0 }} 趟，待补齐 {{ counts.needs_attention|default:0 }} 趟，已保护 {{ counts.protected|default:0 }} 趟。</p>
+      <form method="post" action="{% url 'shuttle:generate' %}">
+        {% csrf_token %}
+        <input type="hidden" name="start" value="{{ form.cleaned_data.start|date:'Y-m-d' }}">
+        <input type="hidden" name="days" value="{{ form.cleaned_data.days }}">
+        <button type="submit">确认生成</button>
+      </form>
+    </div>
+    <section class="panel section-gap" data-page-size="16">
+      <div class="section-heading"><h2 id="preview-table-heading">生成明细</h2></div>
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="preview-table-heading">
+        <table class="wide-table">
+          <thead><tr><th scope="col">运营日期</th><th scope="col">计划</th><th scope="col">处理</th><th scope="col">说明</th></tr></thead>
+          <tbody>
+          {% for row in rows %}
+            <tr data-page-item><td>{{ row.date|date:"Y-m-d" }}</td><td>{{ row.plan }}</td><td><span class="status-pill" data-state="{{ row.status }}">{{ row.label }}</span></td><td>{{ row.message }}</td></tr>
+          {% empty %}<tr><td colspan="4" class="empty">没有启用的周期计划。</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <button type="button" class="secondary more-row" data-page-more hidden>显示更多明细</button>
+    </section>
+  {% endif %}
+{% endblock %}

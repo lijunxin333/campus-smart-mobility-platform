@@ -1,0 +1,110 @@
+{% extends "ops/base.html" %}
+{% comment %}
+文件用途：班车运营仪表盘
+所属模块：运营统计
+架构层次：表示层
+主要职责：展示筛选器、运营指标、按日趋势、统计表及相关班次操作入口。
+{% endcomment %}
+{% load static reporting_ui %}
+{% block title %}班车运营工作台{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>班车运营工作台</h1>
+    <p>查看预约、签到和出行需求，按运营日期定位班次。</p>
+
+  </header>
+  <form method="get" class="filter-panel" aria-label="出行统计筛选">
+    {% include "components/form_fields.html" with form=filter_form only %}<button type="submit">查看</button>
+  </form>
+  {% if summary %}
+    <section class="panel section-gap" aria-labelledby="hub-attendance">
+      <h2 id="hub-attendance">接驳签到统计</h2>
+      <dl class="metrics">
+        <div><dt>待执行班次</dt><dd>{{ summary.attendance.upcoming }}</dd></div>
+        <div><dt>待签到乘客</dt><dd>{{ summary.attendance.waiting }}</dd></div>
+        <div><dt>已签到乘客（实际乘车）</dt><dd>{{ summary.attendance.boarded }}</dd></div>
+        <div><dt>未签到乘客</dt><dd>{{ summary.attendance.missed }}</dd></div>
+        <div><dt>签到完成率</dt><dd>{% if summary.attendance.rate is not None %}{{ summary.attendance.rate|floatformat:"-1" }}%{% else %}—{% endif %}</dd></div>
+      </dl>
+    </section>
+    <section aria-labelledby="statistics-heading">
+      <div class="section-heading">
+        <div><h2 id="statistics-heading">出行统计</h2><p>按筛选的学校当地发车日期汇总。线路条件仅用于班车。</p></div>
+      </div>
+      <dl class="metrics report-metrics">
+        <div class="panel accent-stat"><dt>发布及完成班次</dt><dd>{{ summary.operating_count }}</dd></div>
+        <div class="panel accent-stat"><dt>班车确认预约</dt><dd>{{ summary.confirmed }}</dd></div>
+        <div class="panel"><dt>班车上座率</dt><dd>{% if summary.capacity %}{{ summary.occupancy|floatformat:"-1" }}%{% else %}无班次{% endif %}</dd></div>
+        <div class="panel"><dt>核定预约容量</dt><dd>{{ summary.capacity }}</dd></div>
+        <div class="panel"><dt>班车现场签到</dt><dd>{{ summary.checkins }}</dd></div>
+        <div class="panel warning-stat"><dt>未签到（已结束班次）</dt><dd>{{ summary.trips|completed_trip_misses }}</dd></div>
+        <div class="panel"><dt>拼车发布行程</dt><dd>{{ summary.carpool_trips }}</dd></div>
+        <div class="panel"><dt>拼车收到申请</dt><dd>{{ summary.carpool_applications }}</dd></div>
+        <div class="panel"><dt>拼车确认乘客</dt><dd>{{ summary.carpool_confirmed }}</dd></div>
+      </dl>
+
+      {% if summary.operating_count or summary.carpool_trips %}
+        <div class="report-charts section-gap">
+          <section class="panel">
+            <h2 id="shuttle-chart-heading">班车预约与签到</h2>
+            <div class="report-canvas">
+              <canvas id="shuttle-chart" role="img" aria-labelledby="shuttle-chart-heading" aria-describedby="daily-report-caption"></canvas>
+            </div>
+          </section>
+          <section class="panel">
+            <h2 id="carpool-chart-heading">拼车行程与申请</h2>
+            <div class="report-canvas">
+              <canvas id="carpool-chart" role="img" aria-labelledby="carpool-chart-heading" aria-describedby="daily-report-caption"></canvas>
+            </div>
+          </section>
+        </div>
+        {{ summary.daily|json_script:"operations-data" }}
+        <script defer src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+        <script defer src="{% static 'js/operations-report.js' %}"></script>
+      {% else %}
+        <p class="empty-state">所选范围内没有已发布或已完成的班车，也没有拼车行程。</p>
+      {% endif %}
+
+      <section class="panel section-gap">
+        <h2 id="report-table-title">按日明细</h2>
+        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="report-table-title">
+          <table class="daily-report">
+            <caption id="daily-report-caption">上座率为确认预约数除以核定预约容量。拼车发布和申请保留取消、撤回等历史，确认乘客按当前确认状态计算。</caption>
+            <thead>
+              <tr><th scope="col">发车日期</th><th scope="col">班次</th><th scope="col">预约容量</th>
+                <th scope="col">确认预约</th><th scope="col">上座率</th><th scope="col">签到</th>
+                <th scope="col">拼车行程</th><th scope="col">收到申请</th><th scope="col">确认乘客</th></tr>
+            </thead>
+            <tbody>
+              {% for row in summary.daily %}
+                <tr>
+                  <th scope="row">{{ row.date|date:"Y-m-d" }}</th><td>{{ row.operating_count }}</td><td>{{ row.capacity }}</td>
+                  <td>{{ row.confirmed }}</td><td>{% if row.capacity %}{{ row.occupancy|floatformat:"-1" }}%{% else %}无班次{% endif %}</td>
+                  <td>{{ row.checkins }}</td><td>{{ row.carpool_trips }}</td><td>{{ row.carpool_applications }}</td><td>{{ row.carpool_confirmed }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+    <section class="panel section-gap" data-page-size="8">
+      <div class="section-heading"><h2 id="date-trips-title">日期班次</h2></div>
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="date-trips-title">
+        <table class="wide-table">
+          <thead><tr><th scope="col">线路</th><th scope="col">发车日期与时间</th><th scope="col">状态</th><th scope="col">预约与签到</th></tr></thead>
+          <tbody>
+            {% for trip in summary.trips %}
+              <tr data-page-item><td><a href="{% url 'shuttle:ops_trip_detail' trip.pk %}">{{ trip.route_name_snapshot }}</a></td>
+                <td>{{ trip.departure_at|date:"Y-m-d H:i" }}</td><td><span class="status-pill" data-state="{{ trip.status }}">{{ trip.get_status_display }}</span></td>
+                <td>{% if not trip.supports_reservations %}免预约{% else %}<a href="{% url 'shuttle:ops_bookings' trip.pk %}">名单</a>
+                  {% if trip.status == "published" or trip.status == "completed" %} · <a href="{% url 'shuttle:checkin_trip' trip.pk %}">签到明细</a>{% endif %}{% endif %}
+                </td></tr>
+            {% empty %}<tr><td colspan="4" class="empty">没有符合条件的班次。</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <button type="button" class="secondary more-row" data-page-more hidden>显示更多班次</button>
+    </section>
+  {% endif %}
+{% endblock %}

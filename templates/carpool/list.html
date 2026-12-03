@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% comment %}
+文件用途：学生拼车查询页
+所属模块：学生拼车
+架构层次：表示层
+主要职责：展示条件筛选、开放行程、费用、余位及行程详情入口。
+{% endcomment %}
+{% block title %}学生拼车{% endblock %}
+{% block content %}
+  <header class="page-heading section-heading">
+    <div><h1>学生拼车</h1><p>按地点与日期找同行，也可以分享自己的行程。</p></div>
+    <div class="actions"><a class="button secondary" href="{% url 'carpool:my_trips' %}">我的拼车</a><a class="button" href="{% url 'carpool:publish_trip' %}">发布行程</a></div>
+  </header>
+  <form method="get" class="filter-panel">
+    {% include "components/form_fields.html" with form=filter_form only %}
+    <button type="submit">{% include "components/icon.html" with icon="search" only %}查询行程</button>
+  </form>
+  {% if trips %}
+    <section data-page-size="12" aria-label="拼车结果">
+      {% for trip in trips %}
+        <article class="panel trip-card" data-page-item>
+          <div>
+            <span class="status-pill" data-state="{{ trip.status }}">{{ trip.get_status_display }}</span>
+            <h2><a href="{% url 'carpool:trip_detail' trip.pk %}">{{ trip }}</a></h2>
+            <p class="trip-meta"><span>出发 {{ trip.departure_at|date:"Y-m-d H:i" }}</span>
+              <span>发起人 {{ trip.publisher.get_full_name|default:trip.publisher.username }}</span>
+              {% if trip.waypoint %}<span>途经 {{ trip.waypoint }}</span>{% endif %}
+            </p>
+            <p class="trip-meta"><span>费用分摊　{% include "components/carpool_cost.html" with trip=trip only %}</span></p>
+          </div>
+          <aside>
+            <span class="status-pill" data-state="{% if trip.available_seats %}open{% else %}waitlisted{% endif %}">余 {{ trip.available_seats }} / {{ trip.capacity }} 座</span>
+            <div><a class="button secondary" href="{% url 'carpool:trip_detail' trip.pk %}">查看行程 {% include "components/icon.html" with icon="arrow" only %}</a></div>
+          </aside>
+        </article>
+      {% endfor %}
+      <button type="button" class="secondary more-row" data-page-more hidden>显示更多行程</button>
+    </section>
+  {% else %}<div class="empty-state"><strong>暂无符合条件的行程。</strong>试试调整关键词，或通过上方入口发布行程。</div>{% endif %}
+{% endblock %}

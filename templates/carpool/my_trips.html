@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% comment %}
+文件用途：本人发布与申请记录
+所属模块：学生拼车
+架构层次：表示层
+主要职责：分区列出当前用户发布的行程和提交的申请，显示对应状态及详情链接。
+{% endcomment %}
+{% block title %}我的拼车{% endblock %}
+{% block content %}
+  <header class="page-heading"><a class="breadcrumb-link" href="{% url 'carpool:trip_list' %}">返回拼车查询</a><h1>我的拼车</h1></header>
+  <div class="record-grid">
+    <section class="panel">
+      <div class="section-heading"><h2>我发布的行程</h2><a href="{% url 'carpool:publish_trip' %}">发布行程</a></div>
+      <ul class="record-list">
+        {% for trip in published %}
+          <li><div class="record-line"><a href="{% url 'carpool:trip_detail' trip.pk %}">{{ trip }}</a>
+            <span class="status-pill" data-state="{{ trip.status }}">{{ trip.get_status_display }}</span></div>
+            <span class="record-meta">{{ trip.departure_at|date:"Y-m-d H:i" }} · 已确认 {{ trip.confirmed_count }} / {{ trip.capacity }}</span></li>
+        {% empty %}<li class="empty">暂无发布记录。</li>{% endfor %}
+      </ul>
+    </section>
+    <section class="panel">
+      <div class="section-heading"><h2>我的加入申请</h2><a href="{% url 'carpool:trip_list' %}">查找拼车</a></div>
+      <ul class="record-list">
+        {% for application in applications %}
+          <li><div class="record-line"><a href="{% url 'carpool:trip_detail' application.trip.pk %}">{{ application.trip }}</a>
+            <span class="status-pill" data-state="{{ application.status }}">{{ application.get_status_display }}</span></div>
+            <span class="record-meta">{{ application.trip.departure_at|date:"Y-m-d H:i" }}</span></li>
+        {% empty %}<li class="empty">暂无申请记录。</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+{% endblock %}

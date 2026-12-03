@@ -1,0 +1,31 @@
+{% comment %}学生、运营和系统管理共用的角色导航。{% endcomment %}
+<aside class="ops-sidebar">
+  <nav aria-label="工作台导航">
+    {% with page=request.resolver_match %}
+      {% if 'student' in campus_roles %}
+        <span class="sidebar-label">学生出行</span>
+        <a href="{% url 'mobility:home' %}"{% if page.view_name == 'mobility:home' %} aria-current="page"{% endif %}>{% include "components/icon.html" with icon="home" only %}首页</a>
+        <a href="{% url 'shuttle:timetable' %}"{% if page.view_name == 'shuttle:timetable' %} aria-current="page"{% endif %}>{% include "components/icon.html" with icon="calendar" only %}校园通勤时刻表</a>
+        <a href="{% url 'shuttle:trip_list' %}"{% if page.view_name == 'shuttle:trip_list' or page.view_name == 'shuttle:trip_detail' or page.view_name == 'shuttle:book' %} aria-current="page"{% endif %}>{% include "components/icon.html" with icon="bus" only %}交通枢纽接驳预约</a>
+        <a href="{% url 'accounts:student' %}?section=bookings#shuttle-records"{% if page.view_name == 'shuttle:booking_detail' or page.view_name == 'shuttle:onsite_checkin' or page.view_name == 'accounts:student' and request.GET.section == 'bookings' %} aria-current="page"{% endif %}>{% include "components/icon.html" with icon="ticket" only %}我的预约</a>
+        <a href="{% url 'carpool:trip_list' %}"{% if page.namespace == 'carpool' and page.url_name != 'my_trips' and page.url_name != 'ops_trips' and page.url_name != 'moderate_cancel' %} aria-current="page"{% endif %}>{% include "components/icon.html" with icon="car" only %}拼车广场</a>
+        <a href="{% url 'carpool:my_trips' %}"{% if page.view_name == 'carpool:my_trips' %} aria-current="page"{% endif %}>{% include "components/icon.html" with icon="folder" only %}我的拼车</a>
+        <a href="{% url 'accounts:student' %}"{% if page.view_name == 'accounts:student' and request.GET.section != 'bookings' %} aria-current="page"{% endif %}>{% include "components/icon.html" with icon="user" only %}个人中心</a>
+      {% endif %}
+      {% if 'shuttle_admin' in campus_roles %}
+        <span class="sidebar-label">班车运营</span>
+        <a href="{% url 'accounts:operations' %}"{% if page.view_name == 'accounts:operations' %} aria-current="page"{% endif %}>{% include "components/icon.html" with icon="chart" only %}出行概览</a>
+        <a href="{% url 'shuttle:ops_timetable' %}"{% if page.view_name == 'shuttle:ops_timetable' or page.view_name == 'shuttle:timetable_image_upload' %} aria-current="page"{% endif %}>{% include "components/icon.html" with icon="calendar" only %}时刻表管理</a>
+        <a href="{% url 'shuttle:ops_trips' %}"{% if page.view_name == 'shuttle:ops_trips' or page.view_name == 'shuttle:ops_trip_detail' or page.view_name == 'shuttle:new_trip' or page.view_name == 'shuttle:preview' or page.view_name == 'shuttle:generate' or page.view_name == 'shuttle:ops_bookings' or page.view_name == 'shuttle:checkin_trip' or page.view_name == 'shuttle:trip_action' %} aria-current="page"{% endif %}>{% include "components/icon.html" with icon="bus" only %}接驳班次</a>
+        <a href="{% url 'shuttle_catalog:index' %}">{% include "components/icon.html" with icon="folder" only %}线路与历史档案</a>
+        <a href="{% url 'shuttle_catalog:shuttle_scheduleplan_changelist' %}">{% include "components/icon.html" with icon="calendar" only %}周期计划</a>
+        <a href="{% url 'shuttle_catalog:shuttle_scheduleexception_changelist' %}">{% include "components/icon.html" with icon="calendar" only %}日期例外</a>
+      {% endif %}
+      {% if 'system_admin' in campus_roles or user.is_superuser %}
+        <span class="sidebar-label">系统管理</span>
+        <a href="{% url 'admin:index' %}">{% include "components/icon.html" with icon="user" only %}用户管理</a>
+        <a href="{% url 'carpool:ops_trips' %}"{% if page.view_name == 'carpool:ops_trips' or page.view_name == 'carpool:moderate_cancel' %} aria-current="page"{% endif %}>{% include "components/icon.html" with icon="car" only %}拼车管理</a>
+      {% endif %}
+    {% endwith %}
+  </nav>
+</aside>

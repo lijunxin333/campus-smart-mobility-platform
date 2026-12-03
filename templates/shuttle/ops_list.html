@@ -1,0 +1,49 @@
+{% extends "ops/base.html" %}
+{% comment %}
+文件用途：班车排班列表
+所属模块：班车运营
+架构层次：表示层
+主要职责：提供周期生成预览、临时班次入口与日期班次查询，展示每趟班次的状态。
+{% endcomment %}
+{% block title %}班车排班{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>班车排班</h1><p>通勤和实践班次用于时刻查询。接驳班次填写时间、上车位置和容量，发布后按预约时段开放。</p>
+    <div class="actions">
+      <a class="button" href="{% url 'shuttle:new_trip' %}">新增临时班次</a>
+      <a class="button secondary" href="{% url 'shuttle_catalog:index' %}">运营档案与日期例外</a>
+      <a class="button secondary" href="?kind=hub&amp;status=draft">待发布接驳</a>
+    </div>
+  </header>
+  <section aria-labelledby="plan-start-title">
+    <div class="section-heading"><h2 id="plan-start-title">生成周期班次</h2></div>
+    <form method="get" class="filter-panel" action="{% url 'shuttle:preview' %}">
+      {% include "components/form_fields.html" with form=generate_form only %}
+      <button type="submit">预览周期班次</button>
+    </form>
+  </section>
+  <section aria-labelledby="scheduled-trips-title">
+    <div class="section-heading"><h2 id="scheduled-trips-title">日期班次</h2></div>
+    <form method="get" class="filter-panel">
+      {% include "components/form_fields.html" with form=filter_form only %}<button type="submit">筛选</button>
+    </form>
+    <div class="panel" data-page-size="16">
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="scheduled-trips-title">
+        <table class="wide-table">
+          <thead><tr><th scope="col">班次</th><th scope="col">线路</th><th scope="col">发车</th><th scope="col">来源</th><th scope="col">车牌</th><th scope="col">状态</th><th scope="col">确认 / 容量</th><th scope="col">候补</th></tr></thead>
+          <tbody>
+          {% for trip in trips %}
+            <tr data-page-item>
+              <td><a href="{% url 'shuttle:ops_trip_detail' trip.pk %}">{{ trip.display_code }}</a></td>
+              <td>{{ trip.route_name_snapshot }}</td><td>{{ trip.departure_at|date:"Y-m-d H:i" }}</td><td>{{ trip.get_source_display }}{% if trip.is_timetable_only %} · 免预约{% endif %}{% if trip.is_course_demo %} · 课程演示{% endif %}</td>
+              <td>{% if trip.is_timetable_only %}—{% else %}{{ trip.plate_snapshot|default:"—" }}{% endif %}</td><td><span class="status-pill" data-state="{{ trip.status }}">{{ trip.get_status_display }}</span></td>
+              <td>{% if trip.supports_reservations %}{{ trip.confirmed_count }} / {% if trip.capacity %}{{ trip.effective_capacity }}{% else %}—{% endif %}{% else %}—{% endif %}</td><td>{% if trip.supports_reservations %}{{ trip.waitlist_count }}{% else %}—{% endif %}</td>
+            </tr>
+          {% empty %}<tr><td colspan="8" class="empty">没有符合条件的日期班次。</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <button type="button" class="secondary more-row" data-page-more hidden>显示更多班次</button>
+    </div>
+  </section>
+{% endblock %}

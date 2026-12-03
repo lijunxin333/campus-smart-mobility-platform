@@ -1,0 +1,57 @@
+{% comment %}
+文件用途：用户侧公共页面骨架
+所属模块：全站公共布局
+架构层次：表示层
+主要职责：加载站点资源，按角色展示导航入口，提供页面主体、消息区、页脚及可覆盖的模板区块。
+{% endcomment %}{% load static %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}校园智慧通勤与共享出行管理平台{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  <script defer src="{% static 'js/site.js' %}"></script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+  <header class="site-header">
+    <div class="shell site-nav">
+      <a class="brand" href="{% url 'mobility:home' %}">
+        <img src="{% static 'brand/muc-logo.png' %}" width="544" height="128" alt="中央民族大学">
+        <span>校园出行</span>
+      </a>
+      {% if user.is_authenticated %}
+        <form class="nav-logout" method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="secondary">{% include "components/icon.html" with icon="logout" only %}退出登录</button>
+        </form>
+      {% else %}
+        <a class="button" href="{% url 'accounts:login' %}">登录</a>
+      {% endif %}
+    </div>
+  </header>
+  {% if campus_roles or user.is_superuser %}
+    <div class="shell ops-layout">
+      {% include "components/site_sidebar.html" %}
+      <main id="main-content" class="page ops-main" tabindex="-1">
+  {% else %}
+      <main id="main-content" class="shell page home" tabindex="-1">
+  {% endif %}
+        {% include "components/messages.html" %}
+        {% block content %}{% endblock %}
+      </main>
+  {% if campus_roles or user.is_superuser %}</div>{% endif %}
+  <footer class="site-footer"><div class="shell">中央民族大学 <span>校园智慧通勤与共享出行管理平台</span></div></footer>
+  <dialog class="confirm-dialog" id="operation-confirm" aria-labelledby="operation-confirm-title" aria-describedby="operation-confirm-message">
+    <h2 id="operation-confirm-title">确认操作</h2>
+    <p id="operation-confirm-message"></p>
+    <form method="dialog" class="actions">
+      <button type="submit" value="cancel" class="secondary" autofocus>返回</button>
+      <button type="submit" value="confirm" class="danger">确认</button>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{% comment %}班车查询页面共用的预约状态标签。{% endcomment %}
+{% if state == "timetable" %}<span class="status-pill">免预约 · 直接乘车</span>
+{% elif state == "pending" %}<span class="status-pill">计划时刻 · 暂未开放预约</span>
+{% elif state == "upcoming" %}<span class="status-pill">预约于 {{ trip.booking_opens_at|date:"m-d H:i" }} 开放</span>
+{% elif state == "available" %}<span class="status-pill" data-state="open">可预约 · 余 {{ trip.available_seats }} 座</span>
+{% elif state == "waitlist" %}<span class="status-pill" data-state="waitlisted">已满 · 可候补</span>
+{% else %}<span class="status-pill">预约已截止</span>{% endif %}

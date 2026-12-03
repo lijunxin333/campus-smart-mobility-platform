@@ -1,0 +1,23 @@
+{% comment %}
+文件用途：可复用班次摘要
+所属模块：班车管理
+架构层次：表示层
+主要职责：展示班次方向、状态、发车时间、车牌、票价及站点计划时刻。
+{% endcomment %}{% load shuttle_money %}
+<div class="section-heading">
+  <div><h2>{{ trip.direction_snapshot }}</h2><p>班次 {{ trip.display_code }}</p></div>
+  <span class="status-pill" data-state="{{ trip.status }}">{% if trip.reservation_pending %}计划时刻{% else %}{{ trip.get_status_display }}{% endif %}</span>
+</div>
+<dl class="fact-list">
+  <div><dt>发车时间</dt><dd>{{ trip.departure_at|date:"Y-m-d H:i" }}</dd></div>
+  {% if trip.plate_snapshot %}<div><dt>车辆</dt><dd>{{ trip.plate_snapshot }}</dd></div>{% endif %}
+  {% if trip.audience %}<div><dt>班次用途</dt><dd>{{ trip.get_audience_display }}</dd></div>{% endif %}
+  <div><dt>固定票价</dt><dd>{{ trip.fare_cents|yuan }}</dd></div>
+</dl>
+<h3>{% if trip.timings_confirmed %}站点与计划时刻{% else %}站点顺序{% endif %}</h3>
+<ol class="stop-timeline">
+  {% for stop in trip.trip_stops.all %}
+    <li>{% if trip.timings_confirmed %}<time>{{ stop.estimated_arrival_at|date:"H:i" }}</time> {% endif %}<span>{{ stop.name_snapshot }}{% if stop.address_hint_snapshot %} · {{ stop.address_hint_snapshot }}{% endif %}</span>{% if stop.is_booking_boarding_stop %}<span class="status-pill">上车</span>{% if trip.is_timetable_only and not stop.address_hint_snapshot %} <span class="muted">具体位置待补充</span>{% endif %}{% endif %}{% if stop.is_booking_alighting_stop %}<span class="status-pill">下车</span>{% endif %}</li>
+  {% empty %}<li class="empty">暂无站点。</li>
+  {% endfor %}
+</ol>
